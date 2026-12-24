@@ -118,13 +118,13 @@ func (c *CanonicalSet) AddInterval(v Interval) {
 	}
 	set := c.intervalSet
 	left := sort.Search(len(set), func(i int) bool {
-		return set[i].End() >= v.Start()-1
+		return !set[i].isStrictlyBefore(v)
 	})
 	if left < len(set) && set[left].Start() <= v.End() {
 		v = New(min(v.Start(), set[left].Start()), v.End())
 	}
 	right := sort.Search(len(set), func(j int) bool {
-		return set[j].Start() > v.End()+1
+		return v.isStrictlyBefore(set[j])
 	})
 	if right > 0 && set[right-1].End() >= v.Start() {
 		v = New(v.Start(), max(v.End(), set[right-1].End()))
@@ -146,14 +146,29 @@ func (c *CanonicalSet) AddHole(hole Interval) {
 
 // Union returns the union of the two sets
 func (c *CanonicalSet) Union(other *CanonicalSet) *CanonicalSet {
-	res := c.Copy()
-	if c == other {
-		return res
+	if c == other || other.IsEmpty() {
+		return c.Copy()
 	}
-	for _, v := range other.intervalSet {
-		res.AddInterval(v)
+	if c.IsEmpty() {
+		return other.Copy()
 	}
-	return res
+	a, b := c.intervalSet, other.intervalSet
+	res := make([]Interval, 0, len(a)+len(b))
+	for len(a) > 0 || len(b) > 0 {
+		// take the interval that starts first
+		var next Interval
+		if len(b) == 0 || (len(a) > 0 && a[0].start <= b[0].start) {
+			next, a = a[0], a[1:]
+		} else {
+			next, b = b[0], b[1:]
+		}
+		if last := len(res) - 1; last >= 0 && !res[last].isStrictlyBefore(next) {
+			res[last].end = max(res[last].end, next.end)
+		} else {
+			res = append(res, next)
+		}
+	}
+	return &CanonicalSet{intervalSet: res}
 }
 
 // Copy returns a new copy of the CanonicalSet object
@@ -190,9 +205,17 @@ func (c *CanonicalSet) Intersect(other *CanonicalSet) *CanonicalSet {
 		return c.Copy()
 	}
 	res := NewCanonicalSet()
-	for _, left := range c.intervalSet {
-		for _, right := range other.intervalSet {
-			res.AddInterval(left.Intersect(right))
+	a, b := c.intervalSet, other.intervalSet
+	for len(a) > 0 && len(b) > 0 {
+		// The results are sorted and non-touching, since a gap in either set is a gap in the intersection
+		if common := a[0].Intersect(b[0]); !common.IsEmpty() {
+			res.intervalSet = append(res.intervalSet, common)
+		}
+		// drop the interval that ends first, since it cannot overlap anything further
+		if a[0].end <= b[0].end {
+			a = a[1:]
+		} else {
+			b = b[1:]
 		}
 	}
 	return res
@@ -203,11 +226,15 @@ func (c *CanonicalSet) Overlap(other *CanonicalSet) bool {
 	if c == other {
 		return !c.IsEmpty()
 	}
-	for _, selfInterval := range c.intervalSet {
-		for _, otherInterval := range other.intervalSet {
-			if selfInterval.Overlap(otherInterval) {
-				return true
-			}
+	a, b := c.intervalSet, other.intervalSet
+	for len(a) > 0 && len(b) > 0 {
+		if a[0].Overlap(b[0]) {
+			return true
+		}
+		if a[0].end <= b[0].end {
+			a = a[1:]
+		} else {
+			b = b[1:]
 		}
 	}
 	return false
@@ -218,11 +245,30 @@ func (c *CanonicalSet) Subtract(other *CanonicalSet) *CanonicalSet {
 	if c == other {
 		return NewCanonicalSet()
 	}
-	res := c.Copy()
-	for _, i := range other.intervalSet {
-		res.AddHole(i)
+	holes := other.intervalSet
+	res := make([]Interval, 0, len(c.intervalSet))
+	for _, rest := range c.intervalSet {
+		for len(holes) > 0 && holes[0].end < rest.start {
+			holes = holes[1:]
+		}
+		// cut from rest the holes that end inside it
+		for len(holes) > 0 && holes[0].end < rest.end {
+			if rest.start < holes[0].start {
+				res = append(res, Interval{start: rest.start, end: holes[0].start - 1})
+			}
+			rest.start = holes[0].end + 1
+			holes = holes[1:]
+		}
+		// the next hole, if any, reaches the end of rest or beyond, and might overlap the next interval too
+		if len(holes) > 0 && holes[0].start <= rest.end {
+			if holes[0].start <= rest.start {
+				continue
+			}
+			rest.end = holes[0].start - 1
+		}
+		res = append(res, rest)
 	}
-	return res
+	return &CanonicalSet{intervalSet: res}
 }
 
 func (c *CanonicalSet) IsSingleNumber() bool {
@@ -233,12 +279,11 @@ func (c *CanonicalSet) IsSingleNumber() bool {
 // USE WITH CARE. It can easily run out of memory for large sets.
 func (c *CanonicalSet) Elements() []int64 {
 	// allocate memory up front, to fail early
-	res := make([]int64, c.CalculateSize())
-	i := 0
+	res := make([]int64, 0, c.CalculateSize())
 	for _, interval := range c.intervalSet {
-		for v := interval.Start(); v <= interval.End(); v++ {
-			res[i] = v
-			i++
+		// count offsets, since a loop up to End() would wrap around at the maximal int64
+		for offset := range interval.Size() {
+			res = append(res, interval.Start()+offset)
 		}
 	}
 	return res

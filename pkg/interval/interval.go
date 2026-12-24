@@ -85,6 +85,12 @@ func (i Interval) Overlap(other Interval) bool {
 	return other.end >= i.start && other.start <= i.end
 }
 
+// isStrictlyBefore returns true if i ends before other starts, with a gap of at least one number between them.
+// It is safe for intervals that reach the bounds of int64.
+func (i Interval) isStrictlyBefore(other Interval) bool {
+	return i.end < other.start && i.end < other.start-1
+}
+
 func (i Interval) IsSubset(other Interval) bool {
 	if i.IsEmpty() {
 		return true
