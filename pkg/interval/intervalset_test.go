@@ -92,3 +92,11 @@ func TestSizeOverflow(t *testing.T) {
 	twoParts := interval.New(math.MinInt64, -2).ToSet().Union(interval.New(0, math.MaxInt64-1).ToSet())
 	require.Panics(t, func() { twoParts.CalculateSize() })
 }
+
+func TestElementsAtBounds(t *testing.T) {
+	s := interval.New(math.MinInt64, math.MinInt64+1).ToSet()
+	s.AddInterval(interval.New(5, 5))
+	s.AddInterval(interval.New(math.MaxInt64-1, math.MaxInt64))
+	require.Equal(t, []int64{math.MinInt64, math.MinInt64 + 1, 5, math.MaxInt64 - 1, math.MaxInt64}, s.Elements())
+	require.Empty(t, interval.NewCanonicalSet().Elements())
+}

@@ -279,12 +279,11 @@ func (c *CanonicalSet) IsSingleNumber() bool {
 // USE WITH CARE. It can easily run out of memory for large sets.
 func (c *CanonicalSet) Elements() []int64 {
 	// allocate memory up front, to fail early
-	res := make([]int64, c.CalculateSize())
-	i := 0
+	res := make([]int64, 0, c.CalculateSize())
 	for _, interval := range c.intervalSet {
-		for v := interval.Start(); v <= interval.End(); v++ {
-			res[i] = v
-			i++
+		// count offsets, since a loop up to End() would wrap around at the maximal int64
+		for offset := range interval.Size() {
+			res = append(res, interval.Start()+offset)
 		}
 	}
 	return res
