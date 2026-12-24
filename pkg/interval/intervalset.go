@@ -73,14 +73,20 @@ func (c *CanonicalSet) IsEmpty() bool {
 	return len(c.intervalSet) == 0
 }
 
+// CalculateSize returns the number of elements in the set. It panics if the number exceeds int64.
 func (c *CanonicalSet) CalculateSize() int64 {
 	var res int64 = 0
 	for _, r := range c.intervalSet {
-		res += r.Size()
+		size := r.Size()
+		if res > math.MaxInt64-size {
+			log.Panic("size of CanonicalSet exceeds int64")
+		}
+		res += size
 	}
 	return res
 }
 
+// Size returns the number of elements in the set. It panics if the number exceeds int.
 func (c *CanonicalSet) Size() int {
 	res := c.CalculateSize()
 	if res > math.MaxInt {
@@ -220,10 +226,7 @@ func (c *CanonicalSet) Subtract(other *CanonicalSet) *CanonicalSet {
 }
 
 func (c *CanonicalSet) IsSingleNumber() bool {
-	if len(c.intervalSet) == 1 && c.intervalSet[0].Size() == 1 {
-		return true
-	}
-	return false
+	return len(c.intervalSet) == 1 && c.intervalSet[0].start == c.intervalSet[0].end
 }
 
 // Elements returns a slice with all the numbers contained in the set.

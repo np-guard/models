@@ -7,6 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 package ds
 
 import (
+	"log"
+	"math"
 	"sort"
 	"strings"
 )
@@ -91,11 +93,29 @@ func (m *ProductLeft[K, V]) IsEmpty() bool {
 	return m.m.IsEmpty()
 }
 
-// Size returns the number of unique pairs in the Product object
+const sizeOverflow = "size of set exceeds int"
+
+// addSizes returns a + b for non-negative a and b. It panics on overflow.
+func addSizes(a, b int) int {
+	if a > math.MaxInt-b {
+		log.Panic(sizeOverflow)
+	}
+	return a + b
+}
+
+// mulSizes returns a * b for non-negative a and b. It panics on overflow.
+func mulSizes(a, b int) int {
+	if b != 0 && a > math.MaxInt/b {
+		log.Panic(sizeOverflow)
+	}
+	return a * b
+}
+
+// Size returns the number of unique pairs in the Product object. It panics if the number exceeds int.
 func (m *ProductLeft[K, V]) Size() int {
 	res := 0
 	for _, p := range m.m.Pairs() {
-		res += p.Left.Size() * p.Right.Size()
+		res = addSizes(res, mulSizes(p.Left.Size(), p.Right.Size()))
 	}
 	return res
 }

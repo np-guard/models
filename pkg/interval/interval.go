@@ -6,7 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 
 package interval
 
-import "fmt"
+import (
+	"fmt"
+	"log"
+)
 
 // Interval is an integer interval from start to end inclusive.
 // An empty interval is represented by [-1, 0].
@@ -63,8 +66,16 @@ func (i Interval) Equal(x Interval) bool {
 	return i.start == x.start && i.end == x.end
 }
 
+// Size returns the number of elements in the interval. It panics if the number exceeds int64.
 func (i Interval) Size() int64 {
-	return i.end - i.start + 1
+	if i.IsEmpty() {
+		return 0
+	}
+	size := i.end - i.start + 1
+	if size <= 0 {
+		log.Panicf("size of interval %v exceeds int64", i)
+	}
+	return size
 }
 
 func (i Interval) Overlap(other Interval) bool {
