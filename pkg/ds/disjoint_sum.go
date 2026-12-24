@@ -50,9 +50,10 @@ func (c *Disjoint[L, R]) Copy() *Disjoint[L, R] {
 	}
 }
 
-// Hash returns the hash value of the Disjoint set.
+// Hash returns the hash value of the Disjoint set. It is additive if the hashes of both sides are.
 func (c *Disjoint[L, R]) Hash() int {
-	return c.left.Hash() ^ c.right.Hash()
+	const rightFactor = 1000003 // odd, to distinguish the sides without losing bits
+	return c.left.Hash() + rightFactor*c.right.Hash()
 }
 
 // IsEmpty returns true if both left and right sets are empty.
