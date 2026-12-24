@@ -66,6 +66,25 @@ func TestRelationHashIsAdditive(t *testing.T) {
 	}
 }
 
+func TestRelationPartitionSnapshot(t *testing.T) {
+	p := ds.CartesianPairLeft(lawPoint(1), lawPoint(1))
+	old := p.Copy()
+	block := p.Partitions()[0]
+	block.Left.AddInterval(interval.New(3, 3))
+	block.Right.AddInterval(interval.New(3, 3))
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("Equal panicked after editing the returned partition: %v", r)
+		}
+	}()
+	if p.Size() != old.Size() {
+		t.Errorf("editing the returned partition changed product size from %d to %d", old.Size(), p.Size())
+	}
+	if !p.Equal(old) || !old.Equal(p) {
+		t.Error("editing the returned partition changed the product")
+	}
+}
+
 const lawN = 3
 
 // lawBits returns s as a bit mask, checking that its elements are in [0, lawN).

@@ -37,7 +37,7 @@ func CartesianPairLeft[K Set[K], V Set[V]](k K, v V) *ProductLeft[K, V] {
 // Left returns the projection Product[K, V] on the set K.
 func (m *ProductLeft[K, V]) Left(empty K) K {
 	res := empty.Copy()
-	for _, p := range m.Partitions() {
+	for _, p := range m.m.Pairs() {
 		res = res.Union(p.Left)
 	}
 	return res
@@ -46,7 +46,7 @@ func (m *ProductLeft[K, V]) Left(empty K) K {
 // Right returns the projection Product[K, V] on the set V.
 func (m *ProductLeft[K, V]) Right(empty V) V {
 	res := empty.Copy()
-	for _, p := range m.Partitions() {
+	for _, p := range m.m.Pairs() {
 		res = res.Union(p.Right)
 	}
 	return res
@@ -80,7 +80,7 @@ func (m *ProductLeft[K, V]) Copy() Product[K, V] {
 // and associativity makes it independent of the nesting of products.
 func (m *ProductLeft[K, V]) Hash() int {
 	res := 0
-	for _, p := range m.Partitions() {
+	for _, p := range m.m.Pairs() {
 		res += p.Left.Hash() * p.Right.Hash()
 	}
 	return res
@@ -103,9 +103,9 @@ func (m *ProductLeft[K, V]) Size() int {
 // IsSubset returns true if m is a subset of other.
 func (m *ProductLeft[K, V]) IsSubset(other Product[K, V]) bool {
 	subsetCount := 0
-	for _, pair := range m.Partitions() {
+	for _, pair := range m.m.Pairs() {
 		LeftoverKey := pair.Left.Copy()
-		for _, otherPair := range other.Partitions() {
+		for _, otherPair := range partitionsOf(other) {
 			commonKey := otherPair.Left.Intersect(LeftoverKey)
 			if commonKey.IsEmpty() {
 				continue
@@ -139,9 +139,9 @@ func (m *ProductLeft[K, V]) Union(other Product[K, V]) Product[K, V] {
 		remainingFromSelf.Insert(k, k)
 	}
 	res := NewProductLeft[K, V]()
-	for _, otherPair := range other.Partitions() {
+	for _, otherPair := range partitionsOf(other) {
 		LeftoverKey := otherPair.Left // copy will happen upon insertion
-		for _, selfPair := range m.Partitions() {
+		for _, selfPair := range m.m.Pairs() {
 			commonElem := otherPair.Left.Intersect(selfPair.Left)
 			if commonElem.IsEmpty() {
 				continue
@@ -174,8 +174,8 @@ func (m *ProductLeft[K, V]) Intersect(other Product[K, V]) Product[K, V] {
 		return m.Copy()
 	}
 	res := NewProductLeft[K, V]()
-	for _, pair := range m.Partitions() {
-		for _, otherPair := range other.Partitions() {
+	for _, pair := range m.m.Pairs() {
+		for _, otherPair := range partitionsOf(other) {
 			commonELem := pair.Left.Intersect(otherPair.Left)
 			if commonELem.IsEmpty() {
 				continue
@@ -199,9 +199,9 @@ func (m *ProductLeft[K, V]) Subtract(other Product[K, V]) Product[K, V] {
 		return m.Copy()
 	}
 	res := NewProductLeft[K, V]()
-	for _, pair := range m.Partitions() {
+	for _, pair := range m.m.Pairs() {
 		LeftoverKey := pair.Left // copy will happen upon insertion
-		for _, otherPair := range other.Partitions() {
+		for _, otherPair := range partitionsOf(other) {
 			commonELem := pair.Left.Intersect(otherPair.Left)
 			if commonELem.IsEmpty() {
 				continue
@@ -247,9 +247,23 @@ func (m *ProductLeft[K, V]) NumPartitions() int {
 	return len(m.m.Pairs())
 }
 
-// Partitions returns a slice of all unique partitions in the Product object
+// Partitions returns a slice of all unique partitions in the Product object.
+// The partitions are copies, so modifying them does not affect m.
 func (m *ProductLeft[K, V]) Partitions() []Pair[K, V] {
-	return m.m.Pairs()
+	pairs := m.m.Pairs()
+	for i, p := range pairs {
+		pairs[i] = Pair[K, V]{Left: p.Left.Copy(), Right: p.Right.Copy()}
+	}
+	return pairs
+}
+
+// partitionsOf returns the partitions of m, avoiding copies if possible.
+// The result might share sets with m, so it must not be modified or exposed to users of the package.
+func partitionsOf[K Set[K], V Set[V]](m Product[K, V]) []Pair[K, V] {
+	if p, ok := m.(*ProductLeft[K, V]); ok {
+		return p.m.Pairs()
+	}
+	return m.Partitions()
 }
 
 // Swap returns a new Product object, built from the input Product object,
@@ -259,7 +273,7 @@ func (m *ProductLeft[K, V]) Swap() Product[V, K] {
 		return NewProductLeft[V, K]()
 	}
 	var res Product[V, K] = NewProductLeft[V, K]()
-	for _, pair := range m.Partitions() {
+	for _, pair := range m.m.Pairs() {
 		res = res.Union(CartesianPairLeft(pair.Right, pair.Left))
 	}
 	res.(*ProductLeft[V, K]).canonicalize()
@@ -267,7 +281,7 @@ func (m *ProductLeft[K, V]) Swap() Product[V, K] {
 }
 
 func (m *ProductLeft[K, V]) String() string {
-	partitions := m.Partitions()
+	partitions := m.m.Pairs()
 	partitionsStrings := make([]string, len(partitions))
 	for i, pair := range partitions {
 		partitionsStrings[i] = tupleString(pair.Left.String(), pair.Right.String())
