@@ -18,6 +18,12 @@ type Comparable[Self any] interface {
 
 type Hashable[Self any] interface {
 	Comparable[Self]
+	// Hash returns equal values for equal objects.
+	//
+	// For a Set, it should also be additive (with wraparound) over disjoint unions, and 0 for the empty set:
+	//	  s.Union(t).Hash() == s.Hash() + t.Hash(), if s.Intersect(t).IsEmpty()
+	// This makes the hash of a product independent of its decomposition to partitions,
+	// so equal TripleSet objects have the same hash even if their layouts differ.
 	Hash() int
 }
 

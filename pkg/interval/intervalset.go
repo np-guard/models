@@ -24,8 +24,26 @@ func NewCanonicalSet() *CanonicalSet {
 	}
 }
 
+// prefixHash is a bijective mix of the bits of x (the finalizer of SplitMix64).
+func prefixHash(x uint64) uint64 {
+	const (
+		shift1, shift2, shift3 = 30, 27, 31
+		factor1, factor2       = 0xbf58476d1ce4e5b9, 0x94d049bb133111eb
+	)
+	x = (x ^ (x >> shift1)) * factor1
+	x = (x ^ (x >> shift2)) * factor2
+	return x ^ (x >> shift3)
+}
+
+// Hash returns the hash value of the CanonicalSet.
+// It is the sum of prefixHash(x+1)-prefixHash(x) over all elements x, which telescopes on each interval.
+// It is therefore additive over disjoint unions.
 func (c *CanonicalSet) Hash() int {
-	return len(c.intervalSet)
+	var res uint64
+	for _, i := range c.intervalSet {
+		res += prefixHash(uint64(i.end)+1) - prefixHash(uint64(i.start)) //nolint:gosec // wraparound is intended
+	}
+	return int(res)
 }
 
 func (c *CanonicalSet) Intervals() []Interval {

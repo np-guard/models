@@ -17,6 +17,7 @@ import (
 
 type lawSet = *interval.CanonicalSet
 type lawPair = ds.Product[lawSet, lawSet]
+type lawTriple = ds.TripleSet[lawSet, lawSet, lawSet]
 
 func lawPoint(x int64) lawSet { return interval.New(x, x).ToSet() }
 
@@ -27,6 +28,41 @@ func TestRelationEmptyFactor(t *testing.T) {
 	}
 	if p := ds.CartesianPairLeft(empty, lawPoint(1)); !p.IsEmpty() {
 		t.Errorf("empty factor produced %d block(s), Size=%d", p.NumPartitions(), p.Size())
+	}
+}
+
+func TestRelationLayoutHash(t *testing.T) {
+	a := lawPoint(1).Union(lawPoint(3))
+	b, c := lawPoint(1), lawPoint(1)
+	var left lawTriple = ds.CartesianLeftTriple(a, b, c)
+	var right lawTriple = ds.CartesianRightTriple(a, b, c)
+	if !left.Equal(right) || !right.Equal(left) {
+		t.Fatal("equal triples compare unequal")
+	}
+	if left.Hash() != right.Hash() {
+		t.Errorf("equal triples have different hashes: left=%d, right=%d", left.Hash(), right.Hash())
+	}
+	if !ds.NewHashSet[lawTriple](left).Contains(right) {
+		t.Error("hash set cannot find an equal triple in a different layout")
+	}
+}
+
+// TestRelationHashIsAdditive checks that the hash is a function of the relation only, and does not
+// depend on the orientation or on how the relation is split into disjoint parts.
+func TestRelationHashIsAdditive(t *testing.T) {
+	var p, q lawPair = ds.NewProductLeft[lawSet, lawSet](), ds.NewProductLeft[lawSet, lawSet]()
+	if p.Hash() != 0 {
+		t.Errorf("empty product has hash %d", p.Hash())
+	}
+	for i := int64(0); i < lawN; i++ {
+		p = p.Union(ds.CartesianPairLeft(lawPoint(i), interval.New(i, 2*i).ToSet()))
+		q = q.Union(ds.CartesianPairLeft(lawPoint(i), interval.New(2*i+1, 3*i+1).ToSet()))
+	}
+	if p.Union(q).Hash() != p.Hash()+q.Hash() {
+		t.Error("hash is not additive")
+	}
+	if p.Hash() != p.Swap().Hash() {
+		t.Error("hash depends on orientation")
 	}
 }
 

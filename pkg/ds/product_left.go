@@ -75,12 +75,13 @@ func (m *ProductLeft[K, V]) Copy() Product[K, V] {
 	return &ProductLeft[K, V]{m: m.m.Copy()}
 }
 
-// Hash returns the hash value of the Product object
+// Hash returns the hash value of the Product object.
+// Since the hash of a set is additive, distributivity makes this sum independent of the choice of partitions,
+// and associativity makes it independent of the nesting of products.
 func (m *ProductLeft[K, V]) Hash() int {
-	const rrr = 5
-	res := rrr
+	res := 0
 	for _, p := range m.Partitions() {
-		res ^= (p.Left.Hash() << 1) ^ p.Right.Hash()
+		res += p.Left.Hash() * p.Right.Hash()
 	}
 	return res
 }

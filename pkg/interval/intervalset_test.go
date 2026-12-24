@@ -65,3 +65,17 @@ func TestIntervalSetSubtract(t *testing.T) {
 	expected := interval.New(1, 49).ToSet()
 	require.Equal(t, expected.Elements(), actual.Elements())
 }
+
+func TestCanonicalSetHash(t *testing.T) {
+	require.Equal(t, 0, interval.NewCanonicalSet().Hash())
+
+	whole := interval.New(-5, 20).ToSet()
+	part := interval.New(0, 3).ToSet().Union(interval.New(7, 7).ToSet())
+	require.Equal(t, whole.Hash(), part.Hash()+whole.Subtract(part).Hash())
+
+	seen := map[int]bool{}
+	for i := int64(0); i < 1000; i++ {
+		seen[interval.New(i, i).ToSet().Hash()] = true
+	}
+	require.Len(t, seen, 1000)
+}
