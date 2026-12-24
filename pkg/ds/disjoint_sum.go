@@ -61,9 +61,9 @@ func (c *Disjoint[L, R]) IsEmpty() bool {
 	return c.left.IsEmpty() && c.right.IsEmpty()
 }
 
-// Size returns the sum of the sizes of the left and right sets.
+// Size returns the sum of the sizes of the left and right sets. It panics if the sum exceeds int.
 func (c *Disjoint[L, R]) Size() int {
-	return c.left.Size() + c.right.Size()
+	return addSizes(c.left.Size(), c.right.Size())
 }
 
 // IsSubset returns true if both left and right sets are subsets of the other's left and right sets.

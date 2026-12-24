@@ -33,6 +33,7 @@ type Sized interface {
 	// Size returns the actual, full size of the set.
 	// For Product, it returns the number of pairs of concrete elements that belong to the product, not the number of Partitions().
 	// In other words, for Product, p.Size() == sum(s1.Size() * s2.Size() for _, (s1, s2) := range p.Partitions())
+	// Size panics if the result cannot be represented as an int. Use IsEmpty to check for emptiness.
 	Size() int
 }
 

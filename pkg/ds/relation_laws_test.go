@@ -11,6 +11,8 @@ import (
 	"math/bits"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/np-guard/models/pkg/ds"
 	"github.com/np-guard/models/pkg/interval"
 )
@@ -83,6 +85,21 @@ func TestRelationPartitionSnapshot(t *testing.T) {
 	if !p.Equal(old) || !old.Equal(p) {
 		t.Error("editing the returned partition changed the product")
 	}
+}
+
+// TestRelationCardinalityOverflow checks that a count that does not fit in an int is rejected, not wrapped.
+func TestRelationCardinalityOverflow(t *testing.T) {
+	if bits.UintSize != 64 {
+		t.Skip("example assumes 64-bit int")
+	}
+	ips := interval.New(0, 1<<32-1).ToSet()
+	half := interval.New(0, 1<<31-1).ToSet()
+	quarter := ds.CartesianPairLeft(half, half) // 2^62 pairs
+	if int64(quarter.Size()) != 1<<62 {
+		t.Errorf("wrong size: %d", quarter.Size())
+	}
+	require.Panics(t, func() { ds.CartesianPairLeft(ips, ips).Size() })
+	require.Panics(t, func() { ds.NewDisjoint[lawPair, lawPair](quarter, quarter).Size() })
 }
 
 const lawN = 3

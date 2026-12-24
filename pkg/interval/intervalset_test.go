@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 package interval_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -78,4 +79,16 @@ func TestCanonicalSetHash(t *testing.T) {
 		seen[interval.New(i, i).ToSet().Hash()] = true
 	}
 	require.Len(t, seen, 1000)
+}
+
+func TestSizeOverflow(t *testing.T) {
+	require.Equal(t, int64(math.MaxInt64), interval.New(1, math.MaxInt64).Size())
+
+	full := interval.New(math.MinInt64, math.MaxInt64)
+	require.Panics(t, func() { full.Size() })
+	require.False(t, full.ToSet().IsSingleNumber())
+	require.True(t, interval.New(7, 7).ToSet().IsSingleNumber())
+
+	twoParts := interval.New(math.MinInt64, -2).ToSet().Union(interval.New(0, math.MaxInt64-1).ToSet())
+	require.Panics(t, func() { twoParts.CalculateSize() })
 }
