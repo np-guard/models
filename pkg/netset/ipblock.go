@@ -197,11 +197,10 @@ func int64ToIP4(ipInt int64) string {
 	if ipInt < 0 || ipInt > math.MaxUint32 {
 		return "0.0.0.0"
 	}
-	//nolint:gosec // overflow is not possible
 	ipUint32 := uint32(uint64(ipInt) & ipMask)
 	var d [4]byte
 	binary.BigEndian.PutUint32(d[:], ipUint32)
-	return net.IPv4(d[0], d[1], d[2], d[3]).String()
+	return net.IP(d[:]).String()
 }
 
 // DisjointIPBlocks returns an IPBlock of disjoint ip ranges from 2 input IPBlock objects
@@ -355,7 +354,7 @@ func (b *IPBlock) AsCidr() (string, error) {
 
 // ToCidrList returns a list of CIDR strings for this IPBlock object
 func (b *IPBlock) ToCidrList() []string {
-	var cidrList []string
+	var cidrList []string //nolint:prealloc // keep nil for an empty block
 	for _, ipRange := range b.ipRange.Intervals() {
 		cidrList = append(cidrList, intervalToCidrList(ipRange)...)
 	}
