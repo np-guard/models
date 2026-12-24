@@ -217,3 +217,19 @@ func TestBadPath(t *testing.T) {
 	_, _, err = netset.PairCIDRsToIPBlocks("1.2.3.4/20", "not-a-cidr")
 	require.NotNil(t, err)
 }
+
+func TestReversedIPRange(t *testing.T) {
+	_, err := netset.IPBlockFromIPRangeStr("10.0.0.9-10.0.0.1")
+	require.ErrorContains(t, err, "10.0.0.9 is after end 10.0.0.1")
+
+	start, err := netset.IPBlockFromIPAddress("10.0.0.9")
+	require.NoError(t, err)
+	end, err := netset.IPBlockFromIPAddress("10.0.0.1")
+	require.NoError(t, err)
+	_, err = netset.IPBlockFromIPRange(start, end)
+	require.Error(t, err)
+
+	single, err := netset.IPBlockFromIPRange(start, start)
+	require.NoError(t, err)
+	require.True(t, single.Equal(start))
+}

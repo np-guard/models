@@ -279,14 +279,21 @@ func IPBlockFromCidrOrAddress(s string) (*IPBlock, error) {
 	return IPBlockFromIPAddress(s)
 }
 
-// IPBlockFromIPRange returns a new IPBlock object that contains startIP-endIP
+// ipBlockFromBounds returns the IPBlock of all addresses from start to end inclusive, or an error if start is after end.
+func ipBlockFromBounds(start, end int64) (*IPBlock, error) {
+	if start > end {
+		return nil, fmt.Errorf("invalid IP range: start %s is after end %s", int64ToIP4(start), int64ToIP4(end))
+	}
+	return &IPBlock{ipRange: interval.New(start, end).ToSet()}, nil
+}
+
+// IPBlockFromIPRange returns a new IPBlock object that contains startIP-endIP.
+// It returns an error if startIP is after endIP.
 func IPBlockFromIPRange(startIP, endIP *IPBlock) (*IPBlock, error) {
 	if !startIP.IsSingleIPAddress() || !endIP.IsSingleIPAddress() {
 		return nil, fmt.Errorf("both startIP and endIP should be a single IP address")
 	}
-	return &IPBlock{
-		ipRange: interval.New(startIP.ipRange.Min(), endIP.ipRange.Min()).ToSet(),
-	}, nil
+	return ipBlockFromBounds(startIP.ipRange.Min(), endIP.ipRange.Min())
 }
 
 // IPBlockFromCidrList returns IPBlock object from multiple CIDRs given as list of strings
@@ -473,7 +480,8 @@ func parseIP(ip string) (int64, error) {
 	return int64(binary.BigEndian.Uint32(startIP.To4())), nil
 }
 
-// IPBlockFromIPRangeStr returns IPBlock object from input IP range string (example: "169.255.0.0-172.15.255.255")
+// IPBlockFromIPRangeStr returns IPBlock object from input IP range string (example: "169.255.0.0-172.15.255.255").
+// It returns an error if the range is reversed.
 func IPBlockFromIPRangeStr(ipRangeStr string) (*IPBlock, error) {
 	ipAddresses := strings.Split(ipRangeStr, dash)
 	if len(ipAddresses) != 2 {
@@ -484,10 +492,7 @@ func IPBlockFromIPRangeStr(ipRangeStr string) (*IPBlock, error) {
 	if err0 != nil || err1 != nil {
 		return nil, errors.Join(err0, err1)
 	}
-	res := &IPBlock{
-		ipRange: interval.New(startIPNum, endIPNum).ToSet(),
-	}
-	return res, nil
+	return ipBlockFromBounds(startIPNum, endIPNum)
 }
 
 // GetCidrAll returns IPBlock object of the entire range 0.0.0.0/0

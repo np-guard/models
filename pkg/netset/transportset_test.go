@@ -105,3 +105,14 @@ func TestBasicSet3TransportSet(t *testing.T) {
 	d := netset.AllTransports().Subtract(c).Union(netset.NewICMPTransport(ICMPValue, ICMPValue, 5, 5))
 	require.Equal(t, netset.AllConnections, d.String())
 }
+
+func TestReversedRangesAreEmpty(t *testing.T) {
+	for _, s := range []*netset.TransportSet{
+		netset.NewTCPTransport(1, 1, 5, 2),
+		netset.NewUDPTransport(5, 2, 1, 1),
+		netset.NewICMPTransport(5, 2, 0, 0),
+	} {
+		require.True(t, s.IsEmpty())
+		require.True(t, s.Equal(netset.NoTransports()))
+	}
+}

@@ -223,7 +223,11 @@ func (c *CanonicalSet) Elements() []int64 {
 	return res
 }
 
+// NewSetFromInterval returns the set of all numbers in span. An empty span yields the empty set.
 func NewSetFromInterval(span Interval) *CanonicalSet {
+	if span.IsEmpty() {
+		return NewCanonicalSet()
+	}
 	return &CanonicalSet{intervalSet: []Interval{span}}
 }
 
