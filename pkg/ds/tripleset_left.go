@@ -99,7 +99,7 @@ func (c *LeftTripleSet[S1, S2, S3]) Subtract(other TripleSet[S1, S2, S3]) Triple
 
 func (c *LeftTripleSet[S1, S2, S3]) NumPartitions() int {
 	res := 0
-	for _, p := range c.m.Partitions() {
+	for _, p := range partitionsOf(c.m) {
 		res += p.Left.NumPartitions()
 	}
 	return res
@@ -108,8 +108,8 @@ func (c *LeftTripleSet[S1, S2, S3]) NumPartitions() int {
 func partitionsMap[S1 Set[S1], S2 Set[S2], S3 Set[S3], Q any](c *LeftTripleSet[S1, S2, S3],
 	f func(Triple[S1, S2, S3]) Q) []Q {
 	var res []Q
-	for _, outer := range c.m.Partitions() {
-		for _, inner := range outer.Left.Partitions() {
+	for _, outer := range partitionsOf(c.m) {
+		for _, inner := range partitionsOf(outer.Left) {
 			res = append(res, f(Triple[S1, S2, S3]{S1: inner.Left.Copy(), S2: inner.Right.Copy(), S3: outer.Right.Copy()}))
 		}
 	}

@@ -53,7 +53,9 @@ type Product[S1 Set[S1], S2 Set[S2]] interface {
 	// Partitions returns a slice of pairs such that, for (p Product):
 	// 	  p.Equal(Union(CartesianPairLeft(s1, s2) for _, (s1, s2) := range p.Partitions())
 	// (note that the order is arbitrary; we do not return HashSet because Pair is not Hashable)
-	// Partitions returns a slice of pairs in the product set  (note that the order is arbitrary)
+	//
+	// Implementations must return non-empty sets, and the left sets must be pairwise disjoint. The right sets may overlap.
+	// The returned sets must not share state with the Product, so callers are free to modify them.
 	Partitions() []Pair[S1, S2]
 
 	// NumPartitions returns len(Partitions()). It is different from Size() which should return the number of concrete pairs of elements.
