@@ -46,7 +46,7 @@ jobs:
         # queries: ./path/to/local/query, your-org/your-repo/queries@main
 
     - name: Autobuild
-      uses: github/codeql-action/autobuild@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+      uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@ff0a06e83cb2de871e5a09832bc6a81e7276941f
